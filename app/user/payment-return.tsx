@@ -5,6 +5,7 @@ import { router, Stack } from "expo-router";
 import React, { useEffect } from "react";
 import {
   ActivityIndicator,
+  Alert,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -64,7 +65,10 @@ export default function PaymentReturnScreen() {
             }
           }
 
-          if (!cancelled) router.replace("/user/dashboard");
+          if (!cancelled) {
+            if (pendingPayment) Alert.alert(t("Payment Verification Pending"), t("Please check booking status before attempting another payment."));
+            router.replace("/user/dashboard");
+          }
           return;
         }
 

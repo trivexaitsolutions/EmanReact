@@ -31,7 +31,7 @@ export default function RoleSelectionScreen() {
   useFocusEffect(useCallback(() => {
     if (isChecking) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      router.push('/select-language');
+      router.replace('/select-language');
       return true;
     });
     return () => sub.remove();

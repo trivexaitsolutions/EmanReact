@@ -37,7 +37,7 @@ export default function CustomerBottomNav() {
   const active = getActiveTab(pathname);
 
   const openTab = async (tab: (typeof tabs)[number]) => {
-    if (tab.key === "book") {
+    if (tab.key === "book" && active !== "book") {
       try {
         await AsyncStorage.removeItem("newBookingDraft");
       } catch (error) {

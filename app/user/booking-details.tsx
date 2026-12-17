@@ -75,7 +75,7 @@ export default function BookingDetails() {
 
       {/* HEADER */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => router.replace("/user/history")} style={styles.backBtn}>
           <ChevronLeft color="#000" size={28} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t("Booking #")}{booking.id}</Text>

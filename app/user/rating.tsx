@@ -200,7 +200,7 @@ export default function RateWorkers() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => router.replace("/user/dashboard")} style={styles.backBtn}>
           <ChevronLeft color="#000" size={28} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>

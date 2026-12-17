@@ -355,7 +355,7 @@ export default function BookWorkerSelectWorkers() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.replace("/user/book-worker-step2")}>
           <ArrowLeft size={30} color="#16863A" strokeWidth={2.5} />
         </TouchableOpacity>
 
@@ -413,7 +413,7 @@ export default function BookWorkerSelectWorkers() {
             <Text style={styles.emptyText}>{t("Is work location ke ")}{formatRadius(draft)}{t(" area me is skill ke available workers nahi mile.")}</Text>
             <TouchableOpacity
               style={styles.changeNakaButton}
-              onPress={() => router.back()}
+              onPress={() => router.replace("/user/book-worker-step2")}
             >
               <Text style={styles.changeNakaButtonText}>{t("Change Work Location")}</Text>
             </TouchableOpacity>

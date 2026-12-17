@@ -1,6 +1,7 @@
 import { useI18n } from '../../i18n';
 import { router } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { navigateBookingBack } from '../role-back-handler';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -29,7 +30,7 @@ export default function BookingStepHeader({ step, totalSteps, disabled = false }
   return (
     <>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} disabled={disabled} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.backButton} disabled={disabled} onPress={() => navigateBookingBack(step, totalSteps)}>
           <ArrowLeft size={23} color="#16863A" strokeWidth={2.4} />
         </TouchableOpacity>
         <Text style={styles.title}>{t('Book a Worker')}</Text>

@@ -2,6 +2,23 @@ import { EXTRA_TRANSLATIONS } from './extra-translations';
 // Local UI dictionary. Untranslated/new Admin languages safely fall back to English.
 const MESSAGES: Record<string, Record<string, string>> = {
   "hi": {
+    "Verify OTP": "ओटीपी की पुष्टि करें",
+    "Enter the 6-digit OTP sent to your phone or email.": "फोन या ईमेल पर भेजा गया 6 अंकों का ओटीपी डालें।",
+    "You can resend OTP now": "अब ओटीपी दोबारा भेज सकते हैं",
+    "Verify & Register": "पुष्टि करें और रजिस्टर करें",
+    "Submit": "जमा करें",
+    "Change Email / Phone": "ईमेल / फोन बदलें",
+    "Please enter a valid phone number or email.": "सही फोन नंबर या ईमेल दर्ज करें।",
+    "Unable to send OTP.": "ओटीपी नहीं भेज पाए।",
+    "Invalid or expired OTP.": "ओटीपी गलत है या समाप्त हो चुका है।",
+
+    "Current Activity": "वर्तमान स्थिति",
+    "You are available in the pool": "आप पूल में उपलब्ध हैं",
+    "You are on an active job": "आप काम पर सक्रिय हैं",
+    "Tap once to continue": "आगे बढ़ने के लिए एक बार टैप करें",
+    "View Pool": "पूल देखें",
+    "Continue Work": "काम जारी रखें",
+    "New availability options are disabled while active": "सक्रिय रहने के दौरान नया काम शुरू नहीं कर सकते।",
     "LOGIN": "लॉगिन",
     "Oops! Booking details nahi mili.": "बुकिंग का विवरण नहीं मिला।",
     "Shayad payment verify hone mein time lag raha hai ya server connect nahi ho paya.": "भुगतान सत्यापित होने में समय लग रहा है या सर्वर उपलब्ध नहीं है।",
@@ -399,6 +416,23 @@ const MESSAGES: Record<string, Record<string, string>> = {
     "ASSIGNED WORKERS": "नियुक्त कामगार"
   },
   "mr": {
+    "Verify OTP": "ओटीपी तपासा",
+    "Enter the 6-digit OTP sent to your phone or email.": "फोन किंवा ईमेलवर आलेला ६ अंकी ओटीपी टाका.",
+    "You can resend OTP now": "आता ओटीपी पुन्हा पाठवू शकता",
+    "Verify & Register": "तपासा आणि नोंदणी करा",
+    "Submit": "सबमिट करा",
+    "Change Email / Phone": "ईमेल / फोन बदला",
+    "Please enter a valid phone number or email.": "योग्य फोन नंबर किंवा ईमेल टाका.",
+    "Unable to send OTP.": "ओटीपी पाठवता आला नाही.",
+    "Invalid or expired OTP.": "ओटीपी चुकीचा आहे किंवा कालबाह्य झाला आहे.",
+
+    "Current Activity": "सध्याची स्थिती",
+    "You are available in the pool": "तुम्ही पूलमध्ये उपलब्ध आहात",
+    "You are on an active job": "तुम्ही सध्या कामावर आहात",
+    "Tap once to continue": "पुढे जाण्यासाठी एकदा टॅप करा",
+    "View Pool": "पूल पहा",
+    "Continue Work": "काम सुरू ठेवा",
+    "New availability options are disabled while active": "सक्रिय असताना नवीन काम सुरू करता येणार नाही.",
     "LOGIN": "लॉगिन",
     "Oops! Booking details nahi mili.": "बुकिंगची माहिती मिळाली नाही.",
     "Shayad payment verify hone mein time lag raha hai ya server connect nahi ho paya.": "पेमेंट पडताळणीला वेळ लागत आहे किंवा सर्व्हर उपलब्ध नाही.",

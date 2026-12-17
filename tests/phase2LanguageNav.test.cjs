@@ -45,5 +45,5 @@ const layout = read('app/_layout.tsx');
 assert.ok(layout.includes('<LanguageQuickSwitcher />'), 'Other routes must have language navbar');
 assert.ok(read('app/user/dashboard.tsx').includes('<LanguageQuickSwitcher onDark />'), 'Customer dashboard navbar');
 assert.ok(read('app/worker/dashboard.tsx').includes('<LanguageQuickSwitcher />'), 'Worker dashboard navbar');
-assert.ok(read('app/index.tsx').includes("router.push('/select-language')"), 'Android back to language selection');
+assert.ok(read('app/index.tsx').includes("router.replace('/select-language')"), 'Android back to language selection');
 console.log(`Language UI and localization checks passed (${testCases.length} translation cases + navigation/switcher assertions).`);

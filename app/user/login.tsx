@@ -5,10 +5,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
-import { router, Stack } from "expo-router";
-import React, { useRef, useState } from "react";
+import { router, Stack, useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -26,6 +27,9 @@ export default function CustomerLoginScreen() {
   const { t, entityText, refreshTranslations } = useI18n();
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [isOtpSent, setIsOtpSent] = useState(false);
+  // Store an absolute timestamp so backgrounding the app cannot reset the 60s cooldown.
+  const [resendAvailableAt, setResendAvailableAt] = useState(0);
+  const [resendRemaining, setResendRemaining] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
 
@@ -49,9 +53,33 @@ export default function CustomerLoginScreen() {
 
   // OTP Field
   const [otp, setOtp] = useState("");
-  const [customerId, setCustomerId] = useState(null);
+  const [customerId, setCustomerId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isOtpSent) return;
+    const tick = () => setResendRemaining(Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000)));
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [isOtpSent, resendAvailableAt]);
+
+  const backToDetails = useCallback(() => {
+    setIsOtpSent(false);
+    setOtp("");
+    setCustomerId(null);
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (isOtpSent) { backToDetails(); return true; }
+      router.replace("/");
+      return true;
+    });
+    return () => subscription.remove();
+  }, [isOtpSent, backToDetails]));
 
   const handleSendOtp = async () => {
+    if (isLoading || (isOtpSent && Date.now() < resendAvailableAt)) return;
     setIsLoading(true);
     try {
       let payload = {};
@@ -89,7 +117,7 @@ export default function CustomerLoginScreen() {
         };
       } else {
         // Purane user ke liye sirf loginId (Phone ya Email) chahiye
-        if (!loginId) {
+        if (!loginId.trim()) {
           Alert.alert(
             t("Zaroori Hai"),
             t("Kripya apna Phone Number ya Email daalein."),
@@ -97,8 +125,12 @@ export default function CustomerLoginScreen() {
           setIsLoading(false);
           return;
         }
-        // Check karte hain ki user ne email daala hai ya phone number
+        // Reject malformed identifiers before requesting an OTP.
         const isEmail = loginId.includes("@");
+        if (isEmail ? !/^\S+@\S+\.\S+$/.test(loginId.trim()) : !/^\d{10}$/.test(loginId.trim())) {
+          Alert.alert(t("Error"), t("Please enter a valid phone number or email."));
+          return;
+        }
         payload = isEmail
           ? { email: loginId.trim().toLowerCase() }
           : { phone: loginId.trim() };
@@ -108,9 +140,13 @@ export default function CustomerLoginScreen() {
 
       if (response.data.success) {
         setCustomerId(response.data.customerId);
-        setIsOtpSent(true); // OTP box ko Enable kar dega!
+        setIsOtpSent(true);
         setOtp("");
-        Alert.alert(t("OTP Sent"), response.data?.message || "OTP bhej diya gaya hai!");
+        setResendAvailableAt(Date.now() + 60_000);
+        setResendRemaining(60);
+        scrollRef.current?.scrollTo({ y: 0, animated: true });
+      } else {
+        Alert.alert(t("Error"), response.data?.message || t("Unable to send OTP."));
       }
     } catch (error: any) {
       const errorMsg =
@@ -155,9 +191,10 @@ export default function CustomerLoginScreen() {
       return;
     }
 
+    if (isLoading || !isOtpSent || !customerId) return;
     setIsLoading(true);
-    const expoPushToken = await getPushToken();
     try {
+      const expoPushToken = await getPushToken();
       const response = await axios.post(`${API_URL}/user/verify-otp`, {
         customerId,
         otp: otp.trim(),
@@ -175,6 +212,8 @@ export default function CustomerLoginScreen() {
         // Check Admin translations on every successful Customer login (non-blocking).
         void refreshTranslations();
         router.replace("/user/dashboard");
+      } else {
+        Alert.alert(t("Error"), response.data?.message || t("Invalid or expired OTP."));
       }
     } catch (error: any) {
       const errorMsg =
@@ -209,15 +248,19 @@ export default function CustomerLoginScreen() {
 
       <View style={styles.content}>
         <Text style={styles.titleText}>
-          {isRegisterMode ? t("Naya Account Banayein") : t("Login Karein")}
+          {isOtpSent ? t("Verify OTP") : isRegisterMode ? t("Naya Account Banayein") : t("Login Karein")}
         </Text>
         <Text style={styles.subText}>
-          {isRegisterMode
-            ? t("Apni details daalein taaki hum aapka account bana sakein.")
-            : t("Apna registered Phone Number ya Email daalein.")}
+          {isOtpSent
+            ? t("Enter the 6-digit OTP sent to your phone or email.")
+            : isRegisterMode
+              ? t("Apni details daalein taaki hum aapka account bana sakein.")
+              : t("Apna registered Phone Number ya Email daalein.")}
         </Text>
 
         <View style={styles.form}>
+          {!isOtpSent ? (
+            <>
           {/* ----- REGISTER FIELDS (Sirf tab dikhenge jab New Login chuna ho) ----- */}
           {isRegisterMode ? (
             <>
@@ -305,54 +348,15 @@ export default function CustomerLoginScreen() {
             </>
           )}
 
-          {/* ----- OTP FIELD (Shuru me disabled rahega) ----- */}
-          <Text style={styles.fieldLabel}>{t("OTP (6 digits)")}</Text>
-          <TextInput
-            style={[
-              styles.input,
-              styles.otpInput,
-              !isOtpSent && styles.disabledInput, // Agar OTP nahi bheja toh Grey dikhega
-            ]}
-            placeholder={t("OTP daalein")}
-            placeholderTextColor="#6B7280"
-            keyboardType="numeric"
-            maxLength={6}
-            value={otp}
-            onChangeText={setOtp}
-            editable={isOtpSent} // Yeh logic OTP box ko disable/enable karta hai
-            onFocus={keepFormVisible}
-            returnKeyType="done"
-            onSubmitEditing={isOtpSent ? handleVerifyOtp : undefined}
-          />
 
-          {/* ----- MAIN BUTTON ----- */}
-          <TouchableOpacity
-            style={[
-              styles.mainButton,
-              isOtpSent ? styles.verifyButton : styles.sendButton,
-            ]}
-            onPress={isOtpSent ? handleVerifyOtp : handleSendOtp}
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>
-                {isOtpSent ? t("Verify & Login") : t("Send OTP")}
-              </Text>
-            )}
-          </TouchableOpacity>
-
-          {isOtpSent && (
-            <View style={styles.otpActions}>
-              <TouchableOpacity disabled={isLoading} onPress={handleSendOtp}>
-                <Text style={styles.otpActionText}>{t("Resend OTP")}</Text>
+              <TouchableOpacity
+                style={[styles.mainButton, styles.sendButton]}
+                onPress={handleSendOtp}
+                disabled={isLoading}
+                accessibilityRole="button"
+              >
+                {isLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{t("Send OTP")}</Text>}
               </TouchableOpacity>
-              <TouchableOpacity disabled={isLoading} onPress={() => { setIsOtpSent(false); setOtp(""); setCustomerId(null); }}>
-                <Text style={styles.otpActionText}>{t("Change Email / Phone")}</Text>
-              </TouchableOpacity>
-            </View>
-          )}
           {/* ----- TOGGLE BUTTON (Naya Account / Purana Account) ----- */}
           {!isOtpSent && ( // OTP aane ke baad mode change karne ka option chhupa denge
             <TouchableOpacity
@@ -371,6 +375,55 @@ export default function CustomerLoginScreen() {
                   : t("Naya user? Create Account (New Login)")}
               </Text>
             </TouchableOpacity>
+          )}
+            </>
+          ) : (
+            <>
+              <Text style={styles.fieldLabel}>{t("OTP (6 digits)")}</Text>
+              <TextInput
+                style={[styles.input, styles.otpInput]}
+                placeholder={t("OTP daalein")}
+                placeholderTextColor="#6B7280"
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="sms-otp"
+                maxLength={6}
+                value={otp}
+                onChangeText={(value) => setOtp(value.replace(/\D/g, ""))}
+                autoFocus
+                onFocus={keepFormVisible}
+                returnKeyType="done"
+                onSubmitEditing={() => void handleVerifyOtp()}
+              />
+              <View style={styles.resendRow}>
+                <TouchableOpacity
+                  onPress={handleSendOtp}
+                  disabled={isLoading || resendRemaining > 0}
+                  accessibilityRole="button"
+                  style={[styles.resendButton, (isLoading || resendRemaining > 0) && styles.resendDisabled]}
+                >
+                  <Text style={[styles.otpActionText, (isLoading || resendRemaining > 0) && styles.disabledText]}>
+                    {t("Resend OTP")}
+                  </Text>
+                </TouchableOpacity>
+                <Text style={styles.timerText}>
+                  {resendRemaining > 0 ? `00:${String(resendRemaining).padStart(2, "0")}` : t("You can resend OTP now")}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.mainButton, styles.verifyButton]}
+                onPress={handleVerifyOtp}
+                disabled={isLoading || otp.length !== 6}
+                accessibilityRole="button"
+              >
+                {isLoading ? <ActivityIndicator color="#fff" /> : (
+                  <Text style={styles.buttonText}>{t(isRegisterMode ? "Verify & Register" : "Submit")}</Text>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.changeIdentifierButton} disabled={isLoading} onPress={backToDetails}>
+                <Text style={styles.otpActionText}>{t("Change Email / Phone")}</Text>
+              </TouchableOpacity>
+            </>
           )}
         </View>
       </View>
@@ -408,7 +461,12 @@ const styles = StyleSheet.create({
   subText: { fontSize: 14, color: "#6B7280", marginBottom: 30, lineHeight: 20 },
   form: { gap: 10 },
   fieldLabel: { color: "#111827", fontSize: 14, fontWeight: "700", marginBottom: 3 },
-  otpActions: { flexDirection: "row", justifyContent: "space-between", marginTop: 8, gap: 8 },
+  resendRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
+  resendButton: { paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: "#EFF6FF" },
+  resendDisabled: { backgroundColor: "#F1F5F9" },
+  timerText: { fontSize: 13, color: "#475569", fontWeight: "700" },
+  disabledText: { color: "#94A3B8" },
+  changeIdentifierButton: { alignSelf: "center", marginTop: 12, padding: 9 },
   otpActionText: { color: "#0052CC", fontSize: 14, fontWeight: "700" },
   input: {
     backgroundColor: "#F9FAFB",

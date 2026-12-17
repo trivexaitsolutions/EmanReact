@@ -327,7 +327,7 @@ export default function BookWorkerStep3() {
         [
           {
             text: t("Confirm Location"),
-            onPress: () => router.push("/user/book-worker-step2"),
+            onPress: () => router.replace("/user/book-worker-step2"),
           },
         ],
       );
@@ -350,7 +350,7 @@ export default function BookWorkerStep3() {
             {
               text: t("Select Workers"),
               onPress: () =>
-                router.push("/user/book-worker-select-workers"),
+                router.replace("/user/book-worker-select-workers"),
             },
           ],
         );

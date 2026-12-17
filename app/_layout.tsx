@@ -5,6 +5,7 @@ import * as Notifications from "expo-notifications";
 import { I18nProvider } from "../i18n";
 import { StatusBar } from "expo-status-bar";
 import { Stack, router, useSegments } from "expo-router";
+import RoleBackHandler from "../components/role-back-handler";
 import { useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, StyleSheet, View } from "react-native";
@@ -128,15 +129,9 @@ export default function RootLayout() {
         handleNotificationData(data);
       });
 
-    const notificationListener = Notifications.addNotificationReceivedListener(
-      (notification) => {
-        const data = notification.request.content.data;
-        console.log("Notification received:", data);
-
-        if (data?.action === "OPEN_ACTIVE_DUTY") return;
-        handleNotificationData(data);
-      },
-    );
+    // Showing a push must never silently interrupt checkout, duty or a form.
+    // Navigate only when the user explicitly taps the notification.
+    const notificationListener = Notifications.addNotificationReceivedListener(() => {});
 
     return () => {
       responseListener.remove();
@@ -148,6 +143,7 @@ export default function RootLayout() {
     <I18nProvider>
     <SafeAreaProvider>
       <StatusBar style="dark" />
+      <RoleBackHandler />
       <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }} edges={["top"]}>
         {showLanguageBar && (
           <View style={styles.languageNav}>
@@ -167,7 +163,7 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="user/active-booking"
-            options={{ headerShown: false }}
+            options={{ headerShown: false, gestureEnabled: false }}
           />
           <Stack.Screen
             name="user/booking-details"
@@ -195,7 +191,7 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="worker/duty-in-progress"
-            options={{ headerShown: false }}
+            options={{ headerShown: false, gestureEnabled: false }}
           />
           <Stack.Screen
             name="worker/rate-client"

@@ -18,7 +18,8 @@ export default function SelectLanguage() {
       await setLanguage(code);
       await AsyncStorage.setItem(LANGUAGE_CHOICE_KEY, '1');
       if (initial === '1') router.replace('/');
-      else router.back();
+      else if (router.canGoBack()) router.back();
+      else router.replace('/');
     } finally { setBusy(false); }
   };
   return (
@@ -26,7 +27,7 @@ export default function SelectLanguage() {
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView contentContainerStyle={styles.body}>
         {initial !== '1' ? (
-          <TouchableOpacity style={styles.back} onPress={() => router.back()}>
+          <TouchableOpacity style={styles.back} onPress={() => router.canGoBack() ? router.back() : router.replace('/')}>
             <ChevronLeft color="#111827" size={22} /><Text style={styles.backText}>{t('Back')}</Text>
           </TouchableOpacity>
         ) : null}

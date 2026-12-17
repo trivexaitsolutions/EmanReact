@@ -6,6 +6,7 @@ import axios from "axios";
 import { router, Stack, useFocusEffect, useNavigation } from "expo-router";
 import {
   CheckCircle2,
+  ChevronRight,
   Clock3,
   LogOut,
 } from "lucide-react-native";
@@ -392,41 +393,70 @@ export default function WorkerDashboard() {
           </View>
         </View>
 
-        {/* 4. Full Day Availability */}
-        <Text style={styles.availabilitySectionLabel}>{t("Full Day")}</Text>
-        {workerData?.ratePreview && (
-          <Text style={{ color: "#047857", fontWeight: "800", marginBottom: 9 }}>₹{workerData.ratePreview.fullDay.toLocaleString("en-IN")} {t("onwards")} / {t("8 hours")}</Text>
-        )}
-
-        <TouchableOpacity
-          activeOpacity={0.9}
-          delayLongPress={0}
-          onPress={isIdle ? undefined : returnToCurrentWork}
-          onPressIn={isIdle ? startFullDayHold : undefined}
-          onPressOut={isIdle ? cancelFullDayHold : undefined}
-          style={styles.longPressContainer}
-        >
-          <View style={styles.longPressBackground}>
-            {isHolding && (
-              <View
-                style={[styles.longPressFill, { width: `${holdProgress}%` }]}
-              />
-            )}
-
-            <View style={styles.longPressContent}>
-              <View style={styles.longPressCircle}>
-                <View style={styles.longPressInnerCircle} />
-              </View>
-              <Text style={styles.longPressText}>
-                {isIdle
-                  ? isHolding
-                    ? t("Keep Holding...")
-                    : t("Hold 3 Seconds")
-                  : t("Return to Work")}
+        {/* 4. Active worker: show a single-tap action instead of the onboarding hold button.
+            The existing three-second hold remains unchanged for an IDLE worker. */}
+        <Text style={styles.availabilitySectionLabel}>
+          {t(isIdle ? "Full Day" : "Current Activity")}
+        </Text>
+        {isIdle ? (
+          <>
+            {workerData?.ratePreview && (
+              <Text style={{ color: "#047857", fontWeight: "800", marginBottom: 9 }}>
+                ₹{workerData.ratePreview.fullDay.toLocaleString("en-IN")} {t("onwards")} / {t("8 hours")}
               </Text>
+            )}
+            <TouchableOpacity
+              activeOpacity={0.9}
+              delayLongPress={0}
+              onPressIn={startFullDayHold}
+              onPressOut={cancelFullDayHold}
+              style={styles.longPressContainer}
+              accessibilityRole="button"
+              accessibilityLabel={t("Hold 3 Seconds")}
+            >
+              <View style={styles.longPressBackground}>
+                {isHolding && (
+                  <View style={[styles.longPressFill, { width: `${holdProgress}%` }]} />
+                )}
+                <View style={styles.longPressContent}>
+                  <View style={styles.longPressCircle}>
+                    <View style={styles.longPressInnerCircle} />
+                  </View>
+                  <Text style={styles.longPressText}>
+                    {t(isHolding ? "Keep Holding..." : "Hold 3 Seconds")}
+                  </Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <View style={styles.activeWorkCard}>
+            <View style={styles.activeWorkStatusRow}>
+              <View style={styles.activeWorkCheckIcon}>
+                <CheckCircle2 color="#059669" size={24} />
+              </View>
+              <View style={styles.activeWorkStatusText}>
+                <Text style={styles.activeWorkTitle}>
+                  {t(isPool ? "You are available in the pool" : "You are on an active job")}
+                </Text>
+                <Text style={styles.activeWorkHint}>{t("Tap once to continue")}</Text>
+              </View>
             </View>
+            <TouchableOpacity
+              style={styles.activeWorkButton}
+              onPress={returnToCurrentWork}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={t(isPool ? "View Pool" : "Continue Work")}
+              accessibilityHint={t("Tap once to continue")}
+            >
+              <Text style={styles.activeWorkButtonText}>
+                {t(isPool ? "View Pool" : "Continue Work")}
+              </Text>
+              <ChevronRight color="#FFFFFF" size={20} />
+            </TouchableOpacity>
           </View>
-        </TouchableOpacity>
+        )}
 
         {/* 5. Short Period Availability */}
         <Text style={styles.shortWorkLabel}>{t("Some Hours Work")}</Text>
@@ -471,16 +501,21 @@ export default function WorkerDashboard() {
                       <Text style={styles.slotRateSuffix}>{t("onwards")}</Text>
                     </View>
                   )}
-                  <Text style={styles.slotHoldHint}>
-                    {t(isThisSlotHolding ? "Keep Holding..." : "Hold 3 sec")}
-                  </Text>
+                  {isIdle && (
+                    <Text style={styles.slotHoldHint}>
+                      {t(isThisSlotHolding ? "Keep Holding..." : "Hold 3 sec")}
+                    </Text>
+                  )}
                 </View>
               </TouchableOpacity>
             );
           })}
         </View>
-        {workerData?.ratePreview && (
+        {isIdle && workerData?.ratePreview && (
           <Text style={{ color: "#64748B", fontSize: 11, marginTop: 10 }}>{t("Duration-wise starting prices; final booked amount is confirmed at checkout.")}</Text>
+        )}
+        {!isIdle && (
+          <Text style={styles.activeWorkFooter}>{t("New availability options are disabled while active")}</Text>
         )}
       </ScrollView>
 
@@ -626,6 +661,46 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   nakaBullet: { fontWeight: "800", color: "#10B981", marginRight: 5 },
+
+  // One-tap continuation for workers who are already in pool / on duty.
+  activeWorkCard: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#E5E7EB",
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 18,
+  },
+  activeWorkStatusRow: { flexDirection: "row", alignItems: "center", marginBottom: 14 },
+  activeWorkCheckIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "#DCFCE7",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  activeWorkStatusText: { flex: 1, minWidth: 0 },
+  activeWorkTitle: { color: "#111827", fontSize: 16, fontWeight: "800" },
+  activeWorkHint: { color: "#6B7280", fontSize: 13, marginTop: 3 },
+  activeWorkButton: {
+    backgroundColor: "#059669",
+    borderRadius: 13,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  activeWorkButtonText: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
+  activeWorkFooter: {
+    color: "#6B7280",
+    fontSize: 11,
+    marginTop: 10,
+    textAlign: "center",
+  },
 
   // Availability controls
   availabilitySectionLabel: {

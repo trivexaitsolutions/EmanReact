@@ -2,11 +2,11 @@ import { useI18n } from '../../i18n';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import * as Location from "expo-location";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, CheckCircle2, Edit3, LocateFixed, MapPin, Plus, Trash2, X } from "lucide-react-native";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, Modal, SafeAreaView, ScrollView, StyleSheet,
+  ActivityIndicator, Alert, BackHandler, Modal, SafeAreaView, ScrollView, StyleSheet,
   Text, TextInput, TouchableOpacity, View,
 } from "react-native";
 import { API_URL } from "../../constants/api";
@@ -61,6 +61,13 @@ export default function ManageAddresses() {
   const { t, entityText } = useI18n();
   const { fromBooking } = useLocalSearchParams<{ fromBooking?: string }>();
   const bookingMode = fromBooking === "1";
+  useFocusEffect(useCallback(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      router.replace(bookingMode ? "/user/book-worker-step2" : "/user/profile");
+      return true;
+    });
+    return () => subscription.remove();
+  }, [bookingMode]));
   const [customer, setCustomer] = useState<any>(null);
   const [addresses, setAddresses] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -278,7 +285,7 @@ export default function ManageAddresses() {
         Alert.alert(t("Work Location Updated"), t("Address location badli hai. Nearby workers dobara check karna zaroori hai."), [
           { text: t("Continue"), onPress: () => router.replace("/user/book-worker-step2") },
         ]);
-      } else router.back();
+      } else router.replace(bookingMode ? "/user/book-worker-step3" : "/user/profile");
     } catch (error) {
       console.log("Booking address selection error:", error);
       Alert.alert(t("Error"), t("Booking address select nahi ho paya."));
@@ -364,7 +371,7 @@ export default function ManageAddresses() {
     <SafeAreaView style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}><ArrowLeft color="#111827" size={22} /></TouchableOpacity>
+        <TouchableOpacity onPress={() => router.replace(bookingMode ? "/user/book-worker-step2" : "/user/profile")} style={styles.backBtn}><ArrowLeft color="#111827" size={22} /></TouchableOpacity>
         <View style={{ flex: 1 }}><Text style={styles.headerTitle}>{t("Saved Addresses")}</Text>
           <Text style={styles.muted}>{t(bookingMode ? "Select address for this booking" : "GPS based work-site addresses")}</Text></View>
       </View>
